@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会计分录练习工具</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; color: #333; }
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+.header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px; margin-bottom: 20px; }
+.header h1 { font-size: 28px; margin-bottom: 5px; }
+.header p { opacity: 0.9; font-size: 14px; }
+
+.tabs { display: flex; gap: 5px; margin-bottom: 20px; background: white; padding: 5px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.tab { padding: 12px 24px; border: none; background: transparent; cursor: pointer; border-radius: 6px; font-size: 14px; font-weight: 500; color: #666; transition: all 0.2s; }
+.tab:hover { background: #f0f2f5; }
+.tab.active { background: #667eea; color: white; }
+
+.panel { display: none; background: white; border-radius: 10px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.panel.active { display: block; }
+
+.form-group { margin-bottom: 16px; }
+label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 14px; color: #555; }
+input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; transition: border-color 0.2s; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #667eea; }
+.row { display: flex; gap: 12px; }
+.row .form-group { flex: 1; }
+
+.btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+.btn-primary { background: #667eea; color: white; }
+.btn-primary:hover { background: #5568d3; }
+.btn-success { background: #28a745; color: white; }
+.btn-success:hover { background: #218838; }
+.btn-danger { background: #dc3545; color: white; }
+.btn-danger:hover { background: #c82333; }
+.btn-secondary { background: #6c757d; color: white; }
+.btn-secondary:hover { background: #5a6268; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+th { background: #f8f9fa; font-weight: 600; color: #555; }
+tr:hover { background: #f8f9fa; }
+
+.badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.badge-asset { background: #e3f2fd; color: #1565c0; }
+.badge-liability { background: #ffebee; color: #c62828; }
+.badge-equity { background: #e8f5e9; color: #2e7d32; }
+.badge-income { background: #fff3e0; color: #ef6c00; }
+.badge-expense { background: #f3e5f5; color: #6a1b9a; }
+
+.alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+.alert-error { background: #fde8e8; color: #c53030; border: 1px solid #feb2b2; }
+.alert-success { background: #f0fff4; color: #22543d; border: 1px solid #9ae6b4; }
+.alert-info { background: #ebf8ff; color: #2c5282; border: 1px solid #90cdf4; }
+
+.entry-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; padding: 10px; background: #f8f9fa; border-radius: 6px; }
+.entry-row select, .entry-row input { margin-bottom: 0; }
+.debit-col, .credit-col { flex: 1; }
+.debit-col { border-left: 3px solid #28a745; padding-left: 10px; }
+.credit-col { border-left: 3px solid #dc3545; padding-left: 10px; }
+
+.summary-row { display: flex; justify-content: space-between; padding: 12px; background: #f0f7ff; border-radius: 6px; margin-top: 10px; font-weight: 500; }
+.summary-row .balance { color: #667eea; }
+.summary-row .balance.unbalanced { color: #dc3545; }
+
+.exercise-card { background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #667eea; }
+.exercise-card h3 { margin-bottom: 10px; color: #333; }
+.score-display { text-align: center; padding: 20px; }
+.score-display .score { font-size: 48px; font-weight: bold; color: #667eea; }
+.score-display .score.perfect { color: #28a745; }
+.score-display .score.bad { color: #dc3545; }
+
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+.modal.active { display: flex; }
+.modal-content { background: white; padding: 24px; border-radius: 10px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal-header h3 { margin: 0; }
+.close { cursor: pointer; font-size: 24px; color: #999; }
+.close:hover { color: #333; }
+
+.tree-item { padding: 8px 12px; border-bottom: 1px solid #eee; }
+.tree-item .indent { display: inline-block; width: 20px; }
+.tree-item .main { display: flex; justify-content: space-between; align-items: center; }
+
+.section-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; color: #333; display: flex; justify-content: space-between; align-items: center; }
+
+.empty { text-align: center; padding: 40px; color: #999; }
+
+.trial-total { background: #f0f7ff; font-weight: 600; }
+
+.feedback-item { padding: 8px 12px; border-radius: 4px; margin-bottom: 6px; font-size: 13px; }
+.feedback-correct { background: #f0fff4; color: #22543d; }
+.feedback-wrong { background: #fff5f5; color: #c53030; }
+.feedback-missing { background: #fffaf0; color: #c05621; }
+.feedback-extra { background: #f7fafc; color: #2d3748; }
+
+.amount-input { position: relative; }
+.amount-input::after { content: '分'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #999; font-size: 12px; }
+.amount-input input { padding-right: 30px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📊 会计分录练习工具</h1>
+        <p>学习借贷记账法，掌握会计分录编制</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" data-tab="entry">分录录入</button>
+        <button class="tab" data-tab="accounts">科目管理</button>
+        <button class="tab" data-tab="trial">试算平衡表</button>
+        <button class="tab" data-tab="exercise">练习模式</button>
+        <button class="tab" data-tab="history">历史分录</button>
+    </div>
+
+    <div id="entry" class="panel active">
+        <h2 class="section-title">
+            分录录入
+            <button class="btn btn-secondary btn-sm" onclick="resetEntryForm()">重置</button>
+        </h2>
+        <div class="form-group">
+            <label>业务描述（可选）</label>
+            <textarea id="entryDesc" rows="2" placeholder="请输入经济业务描述..."></textarea>
+        </div>
+
+        <div id="entryItems"></div>
+
+        <button class="btn btn-secondary btn-sm" onclick="addEntryRow()" style="margin-bottom: 16px;">+ 添加一行</button>
+
+        <div class="summary-row">
+            <div>借方总额: <span id="debitTotal">0</span> 分</div>
+            <div>贷方总额: <span id="creditTotal">0</span> 分</div>
+            <div id="balanceStatus" class="balance">借贷平衡</div>
+        </div>
+
+        <div id="entryMessage" style="margin-top: 16px;"></div>
+
+        <button class="btn btn-primary" onclick="saveEntry()" style="margin-top: 16px;">保存分录</button>
+    </div>
+
+    <div id="accounts" class="panel">
+        <h2 class="section-title">
+            科目管理
+            <button class="btn btn-primary btn-sm" onclick="showAddAccountModal()">+ 添加科目</button>
+        </h2>
+        <div id="accountsTree"></div>
+    </div>
+
+    <div id="trial" class="panel">
+        <h2 class="section-title">
+            试算平衡表
+            <button class="btn btn-secondary btn-sm" onclick="loadTrialBalance()">刷新</button>
+        </h2>
+        <div id="trialTable"></div>
+    </div>
+
+    <div id="exercise" class="panel">
+        <h2 class="section-title">
+            练习模式
+            <button class="btn btn-primary btn-sm" onclick="loadRandomExercise()">下一题</button>
+        </h2>
+        <div id="exerciseContent">
+            <div class="empty">点击"下一题"开始练习</div>
+        </div>
+    </div>
+
+    <div id="history" class="panel">
+        <h2 class="section-title">
+            历史分录
+            <button class="btn btn-secondary btn-sm" onclick="loadEntries()">刷新</button>
+        </h2>
+        <div id="entriesList"></div>
+    </div>
+</div>
+
+<div id="accountModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>添加会计科目</h3>
+            <span class="close" onclick="closeModal('accountModal')">&times;</span>
+        </div>
+        <div class="form-group">
+            <label>科目编码</label>
+            <input type="text" id="accCode" placeholder="如：100101">
+        </div>
+        <div class="form-group">
+            <label>科目名称</label>
+            <input type="text" id="accName" placeholder="如：人民币">
+        </div>
+        <div class="row">
+            <div class="form-group">
+                <label>所属大类</label>
+                <select id="accCategory">
+                    <option value="资产">资产</option>
+                    <option value="负债">负债</option>
+                    <option value="所有者权益">所有者权益</option>
+                    <option value="收入">收入</option>
+                    <option value="费用">费用</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>余额方向</label>
+                <select id="accDirection">
+                    <option value="1">借方</option>
+                    <option value="-1">贷方</option>
+                </select>
+            </div>
+        </div>
+        <div class="row">
+            <div class="form-group">
+                <label>父级科目（可选）</label>
+                <select id="accParent">
+                    <option value="">无（一级科目）</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>期初余额（分）</label>
+                <input type="number" id="accInitial" value="0">
+            </div>
+        </div>
+        <div id="accountMessage"></div>
+        <button class="btn btn-primary" onclick="saveAccount()">保存</button>
+    </div>
+</div>
+
+<script>
+const API_BASE = '/api';
+let accounts = [];
+let accountsMap = {};
+let currentExercise = null;
+let exerciseItems = [];
+
+async function api(url, options = {}) {
+    const defaultOpts = { headers: { 'Content-Type': 'application/json' } };
+    const res = await fetch(API_BASE + url, { ...defaultOpts, ...options });
+    return await res.json();
+}
+
+function formatMoney(fen) {
+    if (fen === null || fen === undefined) return '-';
+    const sign = fen < 0 ? '-' : '';
+    const abs = Math.abs(fen);
+    const yuan = Math.floor(abs / 100);
+    const cent = abs % 100;
+    return sign + yuan.toLocaleString() + '.' + cent.toString().padStart(2, '0');
+}
+
+function getCategoryBadge(category) {
+    const map = {
+        '资产': 'badge-asset',
+        '负债': 'badge-liability',
+        '所有者权益': 'badge-equity',
+        '收入': 'badge-income',
+        '费用': 'badge-expense'
+    };
+    return `<span class="badge ${map[category] || ''}">${category}</span>`;
+}
+
+function init() {
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(tab.dataset.tab).classList.add('active');
+            if (tab.dataset.tab === 'accounts') loadAccounts();
+            if (tab.dataset.tab === 'trial') loadTrialBalance();
+            if (tab.dataset.tab === 'history') loadEntries();
+        });
+    });
+    loadAccounts().then(() => {
+        initEntryForm();
+    });
+}
+
+async function loadAccounts() {
+    const res = await api('/accounts');
+    if (res.success) {
+        accounts = res.data;
+        accountsMap = {};
+        accounts.forEach(a => accountsMap[a.id] = a);
+        renderAccountsTree();
+        updateParentSelect();
+    }
+}
+
+function renderAccountsTree() {
+    const container = document.getElementById('accountsTree');
+    const tree = buildTree(accounts);
+    let html = '<table><thead><tr><th>编码</th><th>名称</th><th>大类</th><th>方向</th><th>期初余额</th><th>操作</th></tr></thead><tbody>';
+    html += renderTreeItems(tree, 0);
+    html += '</tbody></table>';
+    container.innerHTML = html;
+}
+
+function buildTree(list) {
+    const map = {};
+    const roots = [];
+    list.forEach(item => {
+        item.children = [];
+        map[item.id] = item;
+    });
+    list.forEach(item => {
+        if (item.parent_id && map[item.parent_id]) {
+            map[item.parent_id].children.push(item);
+        } else {
+            roots.push(item);
+        }
+    });
+    return roots;
+}
+
+function renderTreeItems(items, level) {
+    let html = '';
+    items.forEach(item => {
+        const indent = '&nbsp;&nbsp;'.repeat(level);
+        html += `<tr>
+            <td>${indent}${item.code}</td>
+            <td>${indent}${item.name}</td>
+            <td>${getCategoryBadge(item.category)}</td>
+            <td>${item.direction === 1 ? '借' : '贷'}</td>
+            <td>${formatMoney(item.initial_balance)}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteAccount(${item.id})">删除</button></td>
+        </tr>`;
+        if (item.children && item.children.length > 0) {
+            html += renderTreeItems(item.children, level + 1);
+        }
+    });
+    return html;
+}
+
+function updateParentSelect() {
+    const select = document.getElementById('accParent');
+    select.innerHTML = '<option value="">无（一级科目）</option>';
+    accounts.forEach(a => {
+        if (!a.parent_id) {
+            select.innerHTML += `<option value="${a.id}">${a.code} - ${a.name}</option>`;
+        }
+    });
+}
+
+function showAddAccountModal() {
+    document.getElementById('accountModal').classList.add('active');
+    document.getElementById('accCode').value = '';
+    document.getElementById('accName').value = '';
+    document.getElementById('accInitial').value = '0';
+    document.getElementById('accountMessage').innerHTML = '';
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+}
+
+async function saveAccount() {
+    const code = document.getElementById('accCode').value.trim();
+    const name = document.getElementById('accName').value.trim();
+    const category = document.getElementById('accCategory').value;
+    const direction = parseInt(document.getElementById('accDirection').value);
+    const parent_id = document.getElementById('accParent').value || null;
+    const initial_balance = parseInt(document.getElementById('accInitial').value) || 0;
+
+    if (!code || !name) {
+        document.getElementById('accountMessage').innerHTML = '<div class="alert alert-error">请输入科目编码和名称</div>';
+        return;
+    }
+
+    const res = await api('/accounts', {
+        method: 'POST',
+        body: JSON.stringify({ code, name, category, direction, parent_id, initial_balance })
+    });
+
+    if (res.success) {
+        document.getElementById('accountMessage').innerHTML = '<div class="alert alert-success">' + res.message + '</div>';
+        setTimeout(() => {
+            closeModal('accountModal');
+            loadAccounts();
+        }, 800);
+    } else {
+        document.getElementById('accountMessage').innerHTML = '<div class="alert alert-error">' + res.message + '</div>';
+    }
+}
+
+async function deleteAccount(id) {
+    if (!confirm('确定要删除这个科目吗？')) return;
+    const res = await api('/accounts/' + id, { method: 'DELETE' });
+    if (res.success) {
+        loadAccounts();
+    } else {
+        alert(res.message);
+    }
+}
+
+function initEntryForm() {
+    document.getElementById('entryItems').innerHTML = '';
+    addEntryRow(1);
+    addEntryRow(-1);
+    updateEntrySummary();
+}
+
+function addEntryRow(direction = null) {
+    const container = document.getElementById('entryItems');
+    const rowId = Date.now() + Math.random();
+    const dir = direction || 1;
+    const html = `
+        <div class="entry-row" id="row-${rowId}">
+            <div style="width: 60px;">
+                <select onchange="changeDirection(${rowId}, this.value)">
+                    <option value="1" ${dir === 1 ? 'selected' : ''}>借方</option>
+                    <option value="-1" ${dir === -1 ? 'selected' : ''}>贷方</option>
+                </select>
+            </div>
+            <div style="flex: 2;">
+                <select class="account-select" data-row="${rowId}">
+                    <option value="">请选择科目</option>
+                    ${accounts.map(a => `<option value="${a.id}">${a.code} - ${a.name}</option>`).join('')}
+                </select>
+            </div>
+            <div style="flex: 1;">
+                <input type="number" class="amount-input-el" data-row="${rowId}" placeholder="金额（分）" min="0" oninput="updateEntrySummary()">
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="removeEntryRow(${rowId})">×</button>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', html);
+}
+
+function changeDirection(rowId, value) {
+    updateEntrySummary();
+}
+
+function removeEntryRow(rowId) {
+    const row = document.getElementById('row-' + rowId);
+    if (row && document.querySelectorAll('.entry-row').length > 2) {
+        row.remove();
+        updateEntrySummary();
+    } else {
+        alert('至少保留两行记录');
+    }
+}
+
+function updateEntrySummary() {
+    let debitTotal = 0;
+    let creditTotal = 0;
+    document.querySelectorAll('.entry-row').forEach(row => {
+        const dirSelect = row.querySelector('select');
+        const amountInput = row.querySelector('.amount-input-el');
+        const direction = parseInt(dirSelect.value);
+        const amount = parseInt(amountInput.value) || 0;
+        if (direction === 1) {
+            debitTotal += amount;
+        } else {
+            creditTotal += amount;
+        }
+    });
+
+    document.getElementById('debitTotal').textContent = debitTotal.toLocaleString();
+    document.getElementById('creditTotal').textContent = creditTotal.toLocaleString();
+
+    const balanceEl = document.getElementById('balanceStatus');
+    if (debitTotal === creditTotal) {
+        balanceEl.textContent = '借贷平衡 ✓';
+        balanceEl.className = 'balance';
+    } else {
+        const diff = debitTotal - creditTotal;
+        balanceEl.textContent = `借贷不平衡 ✗ 差额：${diff.toLocaleString()} 分`;
+        balanceEl.className = 'balance unbalanced';
+    }
+}
+
+function resetEntryForm() {
+    document.getElementById('entryDesc').value = '';
+    initEntryForm();
+    document.getElementById('entryMessage').innerHTML = '';
+}
+
+function collectEntryItems() {
+    const items = [];
+    document.querySelectorAll('.entry-row').forEach(row => {
+        const dirSelect = row.querySelector('select');
+        const accSelect = row.querySelector('.account-select');
+        const amountInput = row.querySelector('.amount-input-el');
+        const direction = parseInt(dirSelect.value);
+        const account_id = parseInt(accSelect.value);
+        const amount = parseInt(amountInput.value) || 0;
+        if (account_id && amount > 0) {
+            items.push({ account_id, direction, amount });
+        }
+    });
+    return items;
+}
+
+async function saveEntry() {
+    const description = document.getElementById('entryDesc').value.trim();
+    const items = collectEntryItems();
+
+    if (items.length < 2) {
+        document.getElementById('entryMessage').innerHTML = '<div class="alert alert-error">至少需要填写两条有效记录</div>';
+        return;
+    }
+
+    const res = await api('/entries', {
+        method: 'POST',
+        body: JSON.stringify({ description, items })
+    });
+
+    if (res.success) {
+        document.getElementById('entryMessage').innerHTML = '<div class="alert alert-success">' + res.message + '</div>';
+        setTimeout(() => {
+            resetEntryForm();
+        }, 1000);
+    } else {
+        document.getElementById('entryMessage').innerHTML = '<div class="alert alert-error">' + res.message + '</div>';
+    }
+}
+
+async function loadTrialBalance() {
+    const res = await api('/trial-balance');
+    if (res.success) {
+        let html = '<table><thead><tr><th>编码</th><th>科目</th><th>大类</th><th>期初余额</th><th>本期借方</th><th>本期贷方</th><th>期末余额</th></tr></thead><tbody>';
+        res.data.forEach(row => {
+            html += `<tr>
+                <td>${row.code}</td>
+                <td>${row.name}</td>
+                <td>${getCategoryBadge(row.category)}</td>
+                <td>${formatMoney(row.initial_balance)}</td>
+                <td>${formatMoney(row.debit_amount)}</td>
+                <td>${formatMoney(row.credit_amount)}</td>
+                <td>${formatMoney(row.ending_balance)}</td>
+            </tr>`;
+        });
+        const t = res.total;
+        html += `<tr class="trial-total">
+            <td colspan="3">合计</td>
+            <td>${formatMoney(t.initial_debit - t.initial_credit)}</td>
+            <td>${formatMoney(t.debit)}</td>
+            <td>${formatMoney(t.credit)}</td>
+            <td>${formatMoney(t.ending_debit - t.ending_credit)}</td>
+        </tr>`;
+        html += '</tbody></table>';
+
+        let balanceInfo = '';
+        if (t.initial_debit === t.initial_credit && t.debit === t.credit && t.ending_debit === t.ending_credit) {
+            balanceInfo = '<div class="alert alert-success" style="margin-top: 16px;">✓ 试算平衡：期初、本期、期末借贷均相等</div>';
+        } else {
+            balanceInfo = '<div class="alert alert-error" style="margin-top: 16px;">✗ 试算不平衡，请检查分录</div>';
+        }
+
+        document.getElementById('trialTable').innerHTML = html + balanceInfo;
+    }
+}
+
+async function loadEntries() {
+    const res = await api('/entries');
+    if (res.success) {
+        if (res.data.length === 0) {
+            document.getElementById('entriesList').innerHTML = '<div class="empty">暂无历史分录</div>';
+            return;
+        }
+
+        let html = '';
+        res.data.forEach(entry => {
+            let debitHtml = '';
+            let creditHtml = '';
+            entry.items.forEach(item => {
+                if (item.direction === 1) {
+                    debitHtml += `<div>${item.code} ${item.name} <span style="float: right;">${formatMoney(item.amount)}</span></div>`;
+                } else {
+                    creditHtml += `<div style="padding-left: 20px;">${item.code} ${item.name} <span style="float: right;">${formatMoney(item.amount)}</span></div>`;
+                }
+            });
+
+            html += `
+                <div style="border: 1px solid #eee; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div>
+                            <strong>${entry.description || '无描述'}</strong>
+                            <div style="color: #999; font-size: 12px; margin-top: 4px;">${entry.created_at}</div>
+                        </div>
+                        <button class="btn btn-danger btn-sm" onclick="deleteEntry(${entry.id})">删除</button>
+                    </div>
+                    <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                        ${debitHtml}
+                        ${creditHtml}
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('entriesList').innerHTML = html;
+    }
+}
+
+async function deleteEntry(id) {
+    if (!confirm('确定要删除这条分录吗？')) return;
+    const res = await api('/entries/' + id, { method: 'DELETE' });
+    if (res.success) {
+        loadEntries();
+        loadTrialBalance();
+    } else {
+        alert(res.message);
+    }
+}
+
+async function loadRandomExercise() {
+    const res = await api('/exercises/random');
+    if (res.success) {
+        currentExercise = res.data;
+        exerciseItems = [];
+        renderExercise();
+    } else {
+        alert(res.message);
+    }
+}
+
+function renderExercise() {
+    if (!currentExercise) return;
+
+    exerciseItems = [];
+    const html = `
+        <div class="exercise-card">
+            <h3>业务描述</h3>
+            <p style="font-size: 16px; line-height: 1.6;">${currentExercise.description}</p>
+        </div>
+        <div class="form-group">
+            <label>请填写会计分录：</label>
+            <div id="exerciseItems"></div>
+            <button class="btn btn-secondary btn-sm" onclick="addExerciseRow()" style="margin: 10px 0;">+ 添加一行</button>
+        </div>
+        <div class="summary-row">
+            <div>借方总额: <span id="exDebitTotal">0</span> 分</div>
+            <div>贷方总额: <span id="exCreditTotal">0</span> 分</div>
+            <div id="exBalanceStatus" class="balance">借贷平衡</div>
+        </div>
+        <div id="exerciseResult" style="margin-top: 16px;"></div>
+        <button class="btn btn-primary" onclick="checkExercise()" style="margin-top: 16px;">提交答案</button>
+    `;
+    document.getElementById('exerciseContent').innerHTML = html;
+    addExerciseRow(1);
+    addExerciseRow(-1);
+    updateExerciseSummary();
+}
+
+function addExerciseRow(direction = null) {
+    const container = document.getElementById('exerciseItems');
+    if (!container) return;
+    const rowId = Date.now() + Math.random();
+    const dir = direction || 1;
+    exerciseItems.push({ id: rowId, account_id: null, direction: dir, amount: 0 });
+    const html = `
+        <div class="entry-row" id="exrow-${rowId}">
+            <div style="width: 60px;">
+                <select onchange="changeExerciseDirection(${rowId}, this.value)">
+                    <option value="1" ${dir === 1 ? 'selected' : ''}>借方</option>
+                    <option value="-1" ${dir === -1 ? 'selected' : ''}>贷方</option>
+                </select>
+            </div>
+            <div style="flex: 2;">
+                <select onchange="setExerciseAccount(${rowId}, this.value)">
+                    <option value="">请选择科目</option>
+                    ${accounts.map(a => `<option value="${a.id}">${a.code} - ${a.name}</option>`).join('')}
+                </select>
+            </div>
+            <div style="flex: 1;">
+                <input type="number" placeholder="金额（分）" min="0" oninput="setExerciseAmount(${rowId}, this.value)">
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="removeExerciseRow(${rowId})">×</button>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', html);
+}
+
+function changeExerciseDirection(rowId, value) {
+    const item = exerciseItems.find(i => i.id === rowId);
+    if (item) {
+        item.direction = parseInt(value);
+        updateExerciseSummary();
+    }
+}
+
+function setExerciseAccount(rowId, value) {
+    const item = exerciseItems.find(i => i.id === rowId);
+    if (item) {
+        item.account_id = parseInt(value) || null;
+    }
+}
+
+function setExerciseAmount(rowId, value) {
+    const item = exerciseItems.find(i => i.id === rowId);
+    if (item) {
+        item.amount = parseInt(value) || 0;
+        updateExerciseSummary();
+    }
+}
+
+function removeExerciseRow(rowId) {
+    if (exerciseItems.length > 2) {
+        exerciseItems = exerciseItems.filter(i => i.id !== rowId);
+        const row = document.getElementById('exrow-' + rowId);
+        if (row) row.remove();
+        updateExerciseSummary();
+    } else {
+        alert('至少保留两行记录');
+    }
+}
+
+function updateExerciseSummary() {
+    let debitTotal = 0;
+    let creditTotal = 0;
+    exerciseItems.forEach(item => {
+        if (item.direction === 1) {
+            debitTotal += item.amount;
+        } else {
+            creditTotal += item.amount;
+        }
+    });
+
+    const debitEl = document.getElementById('exDebitTotal');
+    const creditEl = document.getElementById('exCreditTotal');
+    const balanceEl = document.getElementById('exBalanceStatus');
+    if (debitEl) debitEl.textContent = debitTotal.toLocaleString();
+    if (creditEl) creditEl.textContent = creditTotal.toLocaleString();
+    if (balanceEl) {
+        if (debitTotal === creditTotal) {
+            balanceEl.textContent = '借贷平衡 ✓';
+            balanceEl.className = 'balance';
+        } else {
+            const diff = debitTotal - creditTotal;
+            balanceEl.textContent = `借贷不平衡 ✗ 差额：${diff.toLocaleString()} 分`;
+            balanceEl.className = 'balance unbalanced';
+        }
+    }
+}
+
+async function checkExercise() {
+    const validItems = exerciseItems.filter(i => i.account_id && i.amount > 0);
+    if (validItems.length < 2) {
+        document.getElementById('exerciseResult').innerHTML = '<div class="alert alert-error">至少需要填写两条有效记录</div>';
+        return;
+    }
+
+    const res = await api('/exercises/check', {
+        method: 'POST',
+        body: JSON.stringify({
+            exercise_id: currentExercise.id,
+            items: validItems
+        })
+    });
+
+    if (res.success) {
+        renderExerciseResult(res);
+    }
+}
+
+function renderExerciseResult(result) {
+    const scoreClass = result.score === 100 ? 'perfect' : (result.score >= 60 ? '' : 'bad');
+
+    let feedbackHtml = '';
+    if (result.wrong_items.length > 0) {
+        feedbackHtml += '<div style="margin-top: 12px;"><strong>金额错误：</strong>';
+        result.wrong_items.forEach(item => {
+            const acc = accountsMap[item.key[0]];
+            const dir = item.key[1] === 1 ? '借' : '贷';
+            feedbackHtml += `<div class="feedback-item feedback-wrong">${acc.code} ${acc.name} ${dir}方：答案 ${formatMoney(item.expected)}，你的答案 ${formatMoney(item.actual)}</div>`;
+        });
+        feedbackHtml += '</div>';
+    }
+    if (result.missing_items.length > 0) {
+        feedbackHtml += '<div style="margin-top: 12px;"><strong>缺少的记录：</strong>';
+        result.missing_items.forEach(item => {
+            const acc = accountsMap[item.key[0]];
+            const dir = item.key[1] === 1 ? '借' : '贷';
+            feedbackHtml += `<div class="feedback-item feedback-missing">${acc.code} ${acc.name} ${dir}方：${formatMoney(item.expected)}</div>`;
+        });
+        feedbackHtml += '</div>';
+    }
+    if (result.extra_items.length > 0) {
+        feedbackHtml += '<div style="margin-top: 12px;"><strong>多余的记录：</strong>';
+        result.extra_items.forEach(item => {
+            const acc = accountsMap[item.key[0]];
+            const dir = item.key[1] === 1 ? '借' : '贷';
+            feedbackHtml += `<div class="feedback-item feedback-extra">${acc.code} ${acc.name} ${dir}方：${formatMoney(item.actual)}</div>`;
+        });
+        feedbackHtml += '</div>';
+    }
+
+    let standardAnswer = '<div style="margin-top: 12px;"><strong>标准答案：</strong>';
+    currentExercise.answers.forEach(a => {
+        const dir = a.direction === 1 ? '借' : '贷';
+        standardAnswer += `<div class="feedback-item feedback-correct">${dir}：${a.code} ${a.name} ${formatMoney(a.amount)}</div>`;
+    });
+    standardAnswer += '</div>';
+
+    const html = `
+        <div class="score-display">
+            <div class="score ${scoreClass}">${result.score} 分</div>
+            <div style="color: #666; margin-top: 8px;">正确 ${result.correct_count} / ${result.total_count} 条记录</div>
+        </div>
+        ${feedbackHtml}
+        ${standardAnswer}
+    `;
+    document.getElementById('exerciseResult').innerHTML = html;
+}
+
+document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('active');
+        }
+    });
+});
+
+init();
+</script>
+</body>
+</html>
